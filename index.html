@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M.E.G. Central Database - Arquivo Confidencial</title>
+    <style>
+        /* --- CONFIGURAÇÕES GERAIS E TEMA CRT --- */
+        :root {
+            --bg-principal: #0a0c0a;
+            --bg-painel: #121612;
+            --bg-linhas: #1f291f;
+            --texto-verde: #39ff14;
+            --texto-verde-fosforo: #22c55e;
+            --texto-opaco: #86efac;
+            --alerta-vermelho: #ef4444;
+            --alerta-laranja: #f97316;
+            --fonte-terminal: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--fonte-terminal);
+        }
+
+        body {
+            background-color: var(--bg-principal);
+            color: var(--texto-verde-fosforo);
+            padding: 20px;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        /* Efeito sutil de linhas de varredura CRT */
+        body::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 99999;
+            opacity: 0.4;
+            pointer-events: none;
+            background-size: 100% 4px, 6px 100%;
+        }
+
+        /* --- BARRA DE NAVEGAÇÃO --- */
+        header {
+            border: 1px solid var(--bg-linhas);
+            background-color: var(--bg-painel);
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo-area h1 {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--texto-verde);
+            letter-spacing: 2px;
+        }
+
+        .logo-area span {
+            font-size: 0.8rem;
+            color: var(--texto-opaco);
+            display: block;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            color: var(--texto-verde-fosforo);
+            text-decoration: none;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            padding: 5px 10px;
+            transition: all 0.3s ease;
+        }
+
+        nav a:hover, nav a.active {
+            background-color: var(--texto-verde-fosforo);
+            color: var(--bg-principal);
+        }
+
+        .credenciais {
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--alerta-vermelho);
+            color: var(--alerta-vermelho);
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        /* --- HERO / PAINEL DE STATUS --- */
+        .painel-status {
+            border: 1px solid var(--bg-linhas);
+            background-color: var(--bg-painel);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .grid-status {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            font-size: 0.85rem;
+            border-bottom: 1px dashed var(--bg-linhas);
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .status-item span {
+            color: var(--texto-opaco);
+        }
+
+        .aviso-confidencial {
+            border-left: 4px solid var(--alerta-laranja);
+            background-color: rgba(249, 115, 22, 0.05);
+            padding: 10px 15px;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            animation: pulso 2.5s infinite ease-in-out;
+        }
+
+        @keyframes pulso {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; border-left-color: var(--alerta-vermelho); }
+            100% { opacity: 0.7; }
+        }
+
+        .busca-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .busca-input {
+            flex: 1;
+            background-color: var(--bg-principal);
+            border: 1px solid var(--bg-linhas);
+            color: var(--texto-verde);
+            padding: 10px;
+            font-family: var(--fonte-terminal);
+        }
+
+        .busca-input:focus {
+            outline: 1px solid var(--texto-verde-fosforo);
+        }
+
+        .busca-btn {
+            background-color: var(--bg-linhas);
+            border: 1px solid var(--texto-verde-fosforo);
+            color: var(--texto-verde-fosforo);
+            padding: 0 20px;
+            cursor: pointer;
+        }
+
+        .busca-btn:hover {
+            background-color: var(--texto-verde-fosforo);
+            color: var(--bg-principal);
+        }
+
+        /* --- SISTEMA DE ABAS --- */
+        .abas-container {
+            display: flex;
+            border-bottom: 1px solid var(--bg-linhas);
+            margin-bottom: 20px;
+            gap: 5px;
+        }
+
+        .aba-btn {
+            background: none;
+            border: 1px solid var(--bg-linhas);
+            border-bottom: none;
+            color: var(--texto-opaco);
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-family: var(--fonte-terminal);
+            text-transform: uppercase;
+        }
+
+        .aba-btn:hover {
+            background-color: rgba(34, 197, 94, 0.05);
+            color: var(--texto-verde);
+        }
+
+        .aba-btn.aba-ativa {
+            background-color: var(--bg-painel);
+            border-color: var(--bg-linhas) var(--bg-linhas) var(--bg-painel) var(--bg-linhas);
+            color: var(--texto-verde);
+            font-weight: bold;
+            position: relative;
+            top: 1px;
+        }
+
+        .conteudo-aba {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .conteudo-aba.ativo {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- CARDS E CONTEÚDOS INTERNOS --- */
+        .grid-cards {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .card-arquivo {
+            background-color: var(--bg-painel);
+            border: 1px solid var(--bg-linhas);
+            padding: 25px;
+            position: relative;
+        }
+
+        .header-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid var(--bg-linhas);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .titulo-card h2 {
+            font-size: 1.3rem;
+            color: var(--texto-verde);
+        }
+
+        .titulo-card opacity {
+            font-size: 0.8rem;
+            color: var(--texto-opaco);
+        }
+
+        .classe-seguranca {
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border: 1px solid;
+            text-transform: uppercase;
+        }
+
+        /* Classes de sobrevivência M.E.G. */
+        .classe-1 { border-color: #22c55e; color: #22c55e; background-color: rgba(34, 197, 94, 0.05); }
+        .classe-2 { border-color: #eab308; color: #eab308; background-color: rgba(234, 179, 8, 0.05); }
+        .classe-4 { border-color: #ef4444; color: #ef4444; background-color: rgba(239, 68, 68, 0.05); }
+
+        .meta-tabela {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.85rem;
+        }
+
+        .meta-tabela td {
+            border: 1px solid var(--bg-linhas);
+            padding: 8px 12px;
+        }
+
+        .meta-tabela td.label {
+            color: var(--texto-opaco);
+            width: 25%;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .descricao-texto {
+            font-size: 0.9rem;
+            text-align: justify;
+            margin-bottom: 15px;
+            color: #d1fae5;
+        }
+
+        .subsecao-titulo {
+            font-size: 1rem;
+            color: var(--texto-verde);
+            margin: 15px 0 5px 0;
+            text-transform: uppercase;
+            border-left: 3px solid var(--texto-verde-fosforo);
+            padding-left: 8px;
+        }
+
+        .lista-diretrizes {
+            list-style-type: square;
+            margin-left: 20px;
+            font-size: 0.9rem;
+            color: #10b981;
+        }
+
+        .lista-diretrizes li {
+            margin-bottom: 8px;
+        }
+
+        /* --- PROTOCOLOS DE SOBREVIVÊNCIA DECORADOS --- */
+        .bloco-protocolo {
+            background-color: var(--bg-painel);
+            border: 1px solid var(--bg-linhas);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .alerta-caixa {
+            background-color: rgba(239, 68, 68, 0.05);
+            border: 1px dashed var(--alerta-vermelho);
+            padding: 15px;
+            margin-top: 15px;
+            color: #fca5a5;
+        }
+
+        /* --- RODAPÉ --- */
+        footer {
+            margin-top: 40px;
+            border-top: 1px solid var(--bg-linhas);
+            padding-top: 20px;
+            font-size: 0.75rem;
+            color: var(--texto-opaco);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .footer-direita {
+            text-align: right;
+        }
+
+        /* Responsividade Extrema */
+        @media (max-width: 768px) {
+            header { flex-direction: column; align-items: flex-start; }
+            .meta-tabela td { display: block; width: 100% !important; }
+            .abas-container { flex-direction: column; gap: 2px; }
+            .aba-btn { border-bottom: 1px solid var(--bg-linhas); text-align: left; }
+            .footer-direita { text-align: left; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <h1>M.E.G. CENTRAL DATABASE</h1>
+            <span>BANCO DE DADOS INTEGRADO DA MAJOR EXPLORER GROUP</span>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#" class="active" onclick="alterarAba(event, 'niveis')">Níveis</a></li>
+                <li><a href="#" onclick="alterarAba(event, 'entidades')">Entidades</a></li>
+                <li><a href="#" onclick="alterarAba(event, 'protocolos')">Protocolos</a></li>
+            </ul>
+        </nav>
+        <button class="credenciais" id="btn-acesso" onclick="alternarAcesso()">Acesso: Nível 4 (Admin)</button>
+    </header>
+
+    <section class="painel-status">
+        <div class="grid-status">
+            <div class="status-item"><span>TERMINAL:</span> ALFA-BASE-01</div>
+            <div class="status-item"><span>CONEXÃO:</span> SÍNCRONA (PING 12ms)</div>
+            <div class="status-item"><span>DATA LOCAL:</span> <span id="data-sistema">10/06/2026</span></div>
+            <div class="status-item"><span>SEGURANÇA:</span> CRIPTOGRAFIA MILITAR S-2</div>
+        </div>
+        
+        <div class="aviso-confidencial">
+            [AVISO CRÍTICO]: ESTE TERMINAL CONTÉM INFORMAÇÕES QUE PODEM CAUSAR INSTABILIDADE PSICOLÓGICA. O EXTRAVIO DE INFORMAÇÕES DESTE BANCO DE DADOS RESULTARÁ EM RECONDUÇÃO FORÇADA PARA O NÍVEL 0.
+        </div>
+
+        <div class="busca-container">
+            <input type="text" class="busca-input" id="input-busca" placeholder="Digitar termo de busca (Ex: Nível 0, Hound, No-clip)..." onkeyup="filtrarConteudo()">
+            <button class="busca-btn">FILTRAR</button>
+        </div>
+    </section>
+
+    <main>
+        <div class="abas-container">
+            <button class="aba-btn aba-ativa" id="btn-niveis" onclick="alterarAba(event, 'niveis')">1. Banco de Níveis</button>
+            <button class="aba-btn" id="btn-entidades" onclick="alterarAba(event, 'entidades')">2. Arquivo de Entidades</button>
+            <button class="aba-btn" id="btn-protocolos" onclick="alterarAba(event, 'protocolos')">3. Protocolos de Sobrevivência</button>
+        </div>
+
+        <div id="niveis" class="conteudo-aba ativo">
+            <div class="grid-cards">
+                
+                <article class="card-arquivo item-buscavel">
+                    <div class="header-card">
+                        <div class="titulo-card">
+                            <h2>Nível 0: "The Lobby"</h2>
+                            <small>Código de Registro: N-000-TL</small>
+                        </div>
+                        <div class="classe-seguranca classe-1">Classe 1: Seguro</div>
+                    </div>
+                    <table class="meta-tabela">
+                        <tr><td class="label">Propriedades:</td><td>Estático, Não-Euclidiano, Infinito</td></tr>
+                        <tr><td class="label">População:</td><td>Nenhuma permanente (Ponto de entrada comum)</td></tr>
+                        <tr><td class="label">Recursos:</td><td>Escassos (Falta crônica de água potável)</td></tr>
+                    </table>
+                    <p class="descricao-texto">
+                        O Nível 0 consiste em um espaço não-euclidiano massivo que se assemelha às salas dos fundos de um estabelecimento comercial de varejo abandonado. Todas as salas compartilham as mesmas características visuais básicas: papel de parede amarelo-esverdeado desgastado, carpete úmido e iluminação fluorescente zumbindo em uma frequência constante e irritante. O layout é inconsistente e mutável, impossibilitando mapeamentos definitivos em papel.
+                    </p>
+                    <h3 class="subsecao-titulo">Diretrizes Operacionais da M.E.G.:</h3>
+                    <ul class="lista-diretrizes">
+                        <li><strong>Evitar isolamento acústico:</strong> O som de zumbido das lâmpadas pode causar alucinações auditivas severas após 24 horas de exposição contínua.</li>
+                        <li><strong>Não demarcar paredes:</strong> Símbolos deixados nas paredes tendem a desaparecer ou mudar de posição devido às flutuações estruturais do nível.</li>
+                        <li><strong>Rotas de Saída:</strong> O "No-clip" acidental continua sendo o método primário e mais documentado para transicionar para o Nível 1.</li>
+                    </ul>
+                </article>
+
+                <article class="card-arquivo item-buscavel">
+                    <div class="header-card">
+                        <div class="titulo-card">
+                            <h2>Nível 1: "Lurking Danger"</h2>
+                            <small>Código de Registro: N-001-LD</small>
+                        </div>
+                        <div class="classe-seguranca classe-2">Classe 2: Seguro Médio</div>
+                    </div>
+                    <table class="meta-tabela">
+                        <tr><td class="label">Propriedades:</td><td>Arquitetura de Armazém, Iluminação Intermitente</td></tr>
+                        <tr><td class="label">População:</td><td>Postos Avançados da M.E.G. presentes</td></tr>
+                        <tr><td class="label">Recursos:</td><td>Abundantes (Caixas de suprimentos manifestam-se aleatoriamente)</td></tr>
+                    </table>
+                    <p class="descricao-texto">
+                        O Nível 1 é um armazém industrial vasto e contínuo, caracterizado por pisos e paredes de concreto, vergalhões expostos e uma névoa de baixa altitude sem origem definida. Ao contrário do Nível 0, este ambiente possui fontes inconsistentes de água e eletricidade funcional, permitindo o estabelecimento de bases de longo prazo. Caixas de suprimentos contendo ferramentas, comida enlatada e Água de Amêndoa aparecem espontaneamente nos corredores escuros.
+                    </p>
+                    <h3 class="subsecao-titulo">Diretrizes Operacionais da M.E.G.:</h3>
+                    <ul class="lista-diretrizes">
+                        <li><strong>Períodos de Apagão:</strong> As luzes do nível falham por intervalos imprevisíveis. Durante esses apagões, entidades hostis tornam-se ativas. Prepare defesas imediatamente ao notar oscilações elétricas.</li>
+                        <li><strong>Abastecimento de Rotina:</strong> Reporte à Base Alfa da M.E.G. localizada neste nível para registro oficial de identidade e recebimento de rações.</li>
+                    </ul>
+                </article>
+
+                <article class="card-arquivo item-buscavel">
+                    <div class="header-card">
+                        <div class="titulo-card">
+                            <h2>Nível 11: "The Concrete Desert"</h2>
+                            <small>Código de Registro: N-011-CD</small>
+                        </div>
+                        <div class="classe-seguranca classe-4">Classe 4: Inseguro</div>
+                    </div>
+                    <table class="meta-tabela">
+                        <tr><td class="label">Propriedades:</td><td>Simulação Urbana, Ilusão de Superfície</td></tr>
+                        <tr><td class="label">População:</td><td>Altamente povoado por facções e entidades ocultas</td></tr>
+                        <tr><td class="label">Recursos:</td><td>Elevados (Estruturas comerciais utilizáveis)</td></tr>
+                    </table>
+                    <p class="descricao-texto">
+                        O Nível 11 manifesta-se como uma metrópole urbana infinita, repleta de arranha-céus, edifícios comerciais e ruas pavimentadas. Embora pareça uma cidade normal da superfície à primeira vista, o nível carece inteiramente de um ciclo solar natural (o céu permanece em um tom cinza permanente) e muitas construções físicas contêm interiores não-euclidianos impossíveis. A densidade de entidades disfarçadas de civis é alarmante.
+                    </p>
+                    <h3 class="subsecao-titulo">Diretrizes Operacionais da M.E.G.:</h3>
+                    <ul class="lista-diretrizes">
+                        <li><strong>Aviso de Gravidade Sutil:</strong> Algumas calçadas e ruelas possuem gravidade invertida ou inconsistente. Mantenha os olhos fixos nos marcadores de navegação no chão instalados pelas patrulhas.</li>
+                        <li><strong>Interações com Residentes:</strong> Não estabeleça contato prolongado com indivíduos que pareçam habitar os escritórios; a maioria são Skin-Stealers em estado latente de caça.</li>
+                    </ul>
+                </article>
+
+            </div>
+        </div>
+
+        <div id="entidades" class="conteudo-aba">
+            <div class="grid-cards">
+                
+                <article class="card-arquivo item-buscavel">
+                    <div class="header-card">
+                        <div class="titulo-card">
+                            <h2>Entidade N° 9: "Hound"</h2>
+                            <small>Classificação Taxonômica: Quadruped-Biomórfico</small>
+                        </div>
+                        <div class="classe-seguranca classe-4">Ameaça: Alta</div>
+                    </div>
+                    <p class="descricao-texto">
+                        Os Hounds (Cães) são entidades biológicas humanoides quadrúpedes com uma estrutura física profundamente distorcida. Possuem longos cabelos pretos que cobrem a maior parte de sua anatomia flácida e uma mandíbula canina hipertrofiada repleta de dentes afiados. Eles se comportam como predadores territoriais vorazes e são rápidos em perseguir andarilhos que demonstrem sinais visíveis de pânico.
+                    </p>
+                    <h3 class="subsecao-titulo">Protocolo de Combate e Comportamento:</h3>
+                    <ul class="lista-diretrizes">
+                        <li><strong>Intimidação por Contato Visual:</strong> Hounds recuam temporariamente se você olhar diretamente em seus olhos com firmeza. Demonstrar medo ou correr imediatamente ativará seu instinto de caça.</li>
+                        <li><strong>Contramedida Física:</strong> Se encurralado, utilize armas brancas pesadas na região cervical. Eles possuem ossos vulneráveis na área da coluna torácica.</li>
+                    </ul>
+                </article>
+
+                <article class="card-arquivo item-buscavel">
+                    <div class="header-card">
+                        <div class="titulo-card">
+                            <h2>Entidade N° 10: "Skin-Stealer"</h2>
+                            <small>Classificação Taxonômica: Mímico Epidérmico</small>
+                        </div>
+                        <div class="classe-seguranca classe-4">Ameaça: Crítica</div>
+                    </div>
+                    <p class="descricao-texto">
+                        O Skin-Stealer (Ladrão de Peles) é uma criatura humanoide de grande porte, desprovida de pele em seu estado natural (apresentando uma musculatura avermelhada exposta). Eles têm a capacidade intrínseca de consumir e usar a epiderme de suas vítimas humanas mortas como disfarce. Eles se infiltram em colônias simulando comportamento humano básico, embora falhem em formular frases complexas ou expressar empatia genuína.
+                    </p>
+                    <h3 class="subsecao-titulo">Protocolo de Combate e Comportamento:</h3>
+                    <ul class="lista-diretrizes">
+                        <li><strong>O Teste da Voz:</strong> Se encontrar um andarilho que responda apenas com monossílabas ou repita a mesma frase repetidamente, mantenha distância operacional imediatamente.</li>
+                        <li><strong>Contramedida Biológica:</strong> Eles possuem extrema aversão ao odor da Água de Amêndoa pura concentrada. Borrifar a substância força a criatura a manifestar espasmos musculares, revelando sua identidade real.</li>
+                    </ul>
+                </article>
+
+            </div>
+        </div>
+
+        <div id="protocolos" class="conteudo-aba">
+            
+            <div class="bloco-protocolo item-buscavel">
+                <h2 style="color: var(--texto-verde); margin-bottom: 10px;">Protocolo P-04: Purificação de Água de Amêndoa</h2>
+                <p class="descricao-texto">
+                    A Água de Amêndoa é o recurso vital mais importante para a manutenção da sanidade mental e hidratação nos Backrooms. No entanto, fontes brutas encontradas nos Níveis 4 e 5 podem vir adulteradas com fluidos de entidades ou água de poço radioativa do Nível -1.
+                </p>
+                <h3 class="subsecao-titulo">Passo a Passo de Purificação em Campo:</h3>
+                <ol class="lista-diretrizes" style="list-style-type: decimal;">
+                    <li>Filtre o líquido bruto através de quatro camadas de tecido denso (preferencialmente uniformes de combate da M.E.G.) para reter sedimentos pesados.</li>
+                    <li>Aqueça o filtrado a exatos 85°C (não ferva completamente para evitar a evaporação dos compostos ativos de amêndoa que estabilizam a mente).</li>
+                    <li>Insira duas gotas de iodo técnico por litro e deixe descansar por 15 minutos em um recipiente vedado contra luz ultravioleta.</li>
+                </ol>
+            </div>
+
+            <div class="bloco-protocolo item-buscavel">
+                <h2 style="color: var(--texto-verde); margin-bottom: 10px;">Protocolo P-09: Prevenção e Manuseio de No-clip Acidental</h2>
+                <p class="descricao-texto">
+                    O fenômeno de "No-clipping" ocorre quando um indivíduo passa fisicamente através de uma barreira sólida (paredes, pisos ou tetos) devido a uma falha na colisão molecular local da matéria dos Backrooms. É a principal causa de mortes por quedas no vazio interdimensional.
+                </p>
+                <h3 class="subsecao-titulo">Medidas de Emergência:</h3>
+                <ul class="lista-diretrizes">
+                    <li><strong>Identificação de Zonas Fracas:</strong> Paredes que apresentam uma tonalidade ligeiramente mais escura ou que parecem oscilar visualmente ao toque periférico são instáveis. Afaste-se imediatamente.</li>
+                    <li><strong>Procedimento durante a Queda:</strong> Se o solo ceder e você entrar em estado de transição espacial livre, mantenha os membros rentes ao corpo. Tente focar mentalmente em ambientes industriais conhecidos para forçar uma ancoragem segura no Nível 1, mitigando o risco de cair em níveis negativos inexplorados.</li>
+                </ul>
+                <div class="alerta-caixa">
+                    <strong>AVISO MILITAR DA M.E.G.:</strong> Tentar forçar o No-clip intencionalmente sem o uso de trajes de ancoragem magnética da Divisão de Engenharia resulta em banimento imediato dos arquivos oficiais e perda do status de cidadão da colônia.
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>
+        <div>
+            PROPRIEDADE E DIREITOS RESERVADOS À MAJOR EXPLORER GROUP (M.E.G.) &copy; 2026<br>
+            CÓDIGO DE AUTENTICAÇÃO DE ARQUIVO: SEC-REG-9981-ALFA
+        </div>
+        <div class="footer-direita">
+            SISTEMA OPERACIONAL: MEG-OS v7.12<br>
+            <span style="color: var(--texto-verde);">SINAL DA BASE ALFA: ONLINE</span>
+        </div>
+    </footer>
+
+    <script>
+        // Atualiza o ano/data dinamicamente no painel de status de acordo com o ano corrente solicitado (2026)
+        document.getElementById('data-sistema').innerText = new Date().toLocaleDateString('pt-BR');
+
+        /**
+         * Lógica de Alternância das Abas Interativas
+         */
+        function alterarAba(event, abaId) {
+            if (event) event.preventDefault();
+            
+            // Oculta todas as abas
+            const conteudos = document.querySelectorAll('.conteudo-aba');
+            conteudos.forEach(conteudo => conteudo.classList.remove('ativo'));
+
+            // Remove a classe ativa de todos os botões da navbar e das abas
+            const botoesAba = document.querySelectorAll('.aba-btn');
+            botoesAba.forEach(btn => btn.classList.remove('aba-ativa'));
+            
+            const linksNav = document.querySelectorAll('nav a');
+            linksNav.forEach(link => link.classList.remove('active'));
+
+            // Ativa a aba desejada
+            document.getElementById(abaId).classList.add('ativo');
+
+            // Sincroniza o estado visual dos botões de controle
+            const btnCorrespondente = document.getElementById('btn-' + abaId);
+            if (btnCorrespondente) btnCorrespondente.classList.add('aba-ativa');
+            
+            // Ativa o link correspondente na navbar superior
+            linksNav.forEach(link => {
+                if(link.getAttribute('onclick').includes(abaId)) {
+                    link.classList.add('active');
+                }
+            });
+        }
+
+        /**
+         * Mecanismo de Busca / Filtragem em Tempo Real
+         */
+        function filtrarConteudo() {
+            const input = document.getElementById('input-busca');
+            const termoFiltragem = input.value.toLowerCase();
+            const itensBuscaveis = document.querySelectorAll('.item-buscavel');
+
+            itensBuscaveis.forEach(item => {
+                const textoInterno = item.innerText.toLowerCase();
+                if (textoInterno.includes(termoFiltragem)) {
+                    item.style.display = "";
+                } else {
+                    item.style.display = "none";
+                }
+            });
+        }
+
+        /**
+         * Simulação Funcional de Alteração de Nível de Acesso Administrativo
+         */
+        let nivelAcessoAdmin = true;
+        function alternarAcesso() {
+            const btn = document.getElementById('btn-acesso');
+            if (nivelAcessoAdmin) {
+                btn.innerText = "Acesso: Nível 1 (Recruta)";
+                btn.style.color = "var(--texto-verde-fosforo)";
+                btn.style.borderColor = "var(--bg-linhas)";
+                btn.style.backgroundColor = "transparent";
+                alert("AVISO: Nível de acesso rebaixado para Recruta. Certos registros confidenciais foram ocultados.");
+                nivelAcessoAdmin = false;
+            } else {
+                btn.innerText = "Acesso: Nível 4 (Admin)";
+                btn.style.color = "var(--alerta-vermelho)";
+                btn.style.borderColor = "var(--alerta-vermelho)";
+                btn.style.backgroundColor = "rgba(239, 68, 68, 0.1)";
+                alert("AUTENTICAÇÃO: Credenciais de Administrador da M.E.G. restauradas com sucesso.");
+                nivelAcessoAdmin = true;
+            }
+        }
+    </script>
+</body>
+</html>
